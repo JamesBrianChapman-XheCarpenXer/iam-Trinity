@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trinity Chat</title>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Share+Tech+Mono&family=Roboto+Slab:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --yellow: #FFE600;
+    --white: #FFFFFF;
+    --black: #0A0A0A;
+    --black2: #111111;
+    --black3: #1A1A1A;
+    --black4: #222222;
+    --border: #333333;
+    --border-bright: #555555;
+    --green: #00FF88;
+    --red: #FF3333;
+    --blue: #33AAFF;
+    --own-bg: #2A2500;
+    --font-head: 'Special Elite', cursive;
+    --font-body: 'Roboto Slab', serif;
+    --font-mono: 'Share Tech Mono', monospace;
+    --radius: 3px;
+    --sidebar-w: 280px;
+    --accent: #FFE600;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-body); background: var(--black); color: var(--white); height: 100vh; display: flex; overflow: hidden; font-size: 18px; }
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--black2); }
+  ::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 3px; }
+
+  /* SIDEBAR */
+  #sidebar { width: var(--sidebar-w); min-width: var(--sidebar-w); background: var(--black2); border-right: 2px solid var(--border); display: flex; flex-direction: column; }
+  .sidebar-header { padding: 22px 18px 16px; border-bottom: 2px solid var(--border); }
+  .app-title { font-family: var(--font-head); font-size: 32px; color: var(--yellow); letter-spacing: 3px; text-transform: uppercase; line-height: 1; margin-bottom: 6px; }
+  .app-subtitle { font-family: var(--font-mono); font-size: 12px; color: var(--white); letter-spacing: 1px; }
+  .rooms-label { font-family: var(--font-mono); font-size: 12px; color: var(--yellow); letter-spacing: 3px; text-transform: uppercase; padding: 16px 18px 10px; display: flex; align-items: center; justify-content: space-between; }
+  .rooms-list { flex: 1; overflow-y: auto; }
+  .room-item { padding: 12px 18px; cursor: pointer; border-left: 4px solid transparent; transition: background 0.1s, border-color 0.1s; display: flex; align-items: center; gap: 12px; }
+  .room-item:hover { background: var(--black3); }
+  .room-item.active { background: var(--black4); border-left-color: var(--yellow); }
+  .room-hash { font-family: var(--font-head); font-size: 22px; color: var(--white); line-height: 1; flex-shrink: 0; }
+  .room-item.active .room-hash { color: var(--yellow); }
+  .room-info { flex: 1; min-width: 0; }
+  .room-name { font-family: var(--font-body); font-size: 17px; font-weight: 600; color: var(--white); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .room-item.active .room-name { color: var(--yellow); }
+  .room-meta { font-family: var(--font-mono); font-size: 12px; color: var(--white); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .room-unread { background: var(--yellow); color: var(--black); font-family: var(--font-mono); font-size: 11px; font-weight: bold; border-radius: 10px; padding: 2px 7px; min-width: 22px; text-align: center; flex-shrink: 0; }
+  .add-room-btn { padding: 14px 18px; display: flex; align-items: center; gap: 10px; border-top: 2px solid var(--border); cursor: pointer; color: var(--white); font-family: var(--font-mono); font-size: 13px; transition: color 0.1s; }
+  .add-room-btn:hover { color: var(--yellow); }
+  .new-room-form { padding: 10px 12px; display: none; gap: 6px; background: var(--black3); border-top: 2px solid var(--border); }
+  .new-room-form.visible { display: flex; }
+  .new-room-form input { flex: 1; background: var(--black); border: 2px solid var(--border); color: var(--white); font-family: var(--font-mono); font-size: 14px; padding: 8px 10px; border-radius: var(--radius); outline: none; }
+  .new-room-form input:focus { border-color: var(--yellow); color: var(--yellow); }
+  .new-room-form button { background: var(--yellow); color: var(--black); border: none; font-family: var(--font-mono); font-size: 13px; font-weight: bold; padding: 8px 14px; border-radius: var(--radius); cursor: pointer; }
+  .new-room-form button:hover { background: var(--white); }
+  .identity-bar { padding: 14px 18px; border-top: 2px solid var(--border); display: flex; align-items: center; gap: 12px; background: var(--black); }
+  .identity-avatar { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: var(--font-head); font-size: 15px; font-weight: bold; flex-shrink: 0; border: 2px solid var(--yellow); color: var(--yellow); background: var(--black2); }
+  .identity-name { flex: 1; font-family: var(--font-mono); font-size: 13px; color: var(--white); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .online-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
+
+  /* MAIN */
+  #main { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--black); }
+  .chat-header { padding: 18px 28px; border-bottom: 2px solid var(--border); display: flex; align-items: center; gap: 16px; background: var(--black2); flex-shrink: 0; }
+  .chat-header-hash { font-family: var(--font-head); font-size: 34px; color: var(--yellow); line-height: 1; }
+  .chat-header-name { font-family: var(--font-head); font-size: 26px; color: var(--white); letter-spacing: 1px; flex: 1; }
+  .chat-header-meta { font-family: var(--font-mono); font-size: 12px; color: var(--white); letter-spacing: 1px; }
+  .peer-count { font-family: var(--font-mono); font-size: 13px; color: var(--green); display: flex; align-items: center; gap: 7px; }
+  .peer-count-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+
+  /* MESSAGES */
+  #messages { flex: 1; overflow-y: auto; padding: 24px 28px 12px; display: flex; flex-direction: column; gap: 2px; scrollbar-gutter: stable; }
+  .date-divider { text-align: center; margin: 24px 0 16px; display: flex; align-items: center; gap: 14px; }
+  .date-divider::before, .date-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .date-divider span { font-family: var(--font-mono); font-size: 12px; color: var(--white); letter-spacing: 2px; text-transform: uppercase; }
+  .msg-group { display: flex; gap: 14px; padding: 10px 14px; border-radius: var(--radius); transition: background 0.1s; border-left: 3px solid transparent; }
+  .msg-group:hover { background: var(--black2); }
+  .msg-group.own-msg { background: var(--own-bg); border-left-color: var(--yellow); }
+  .msg-group.own-msg:hover { background: #332B00; }
+  .msg-group.own-msg .msg-text { color: var(--white); }
+  .msg-group.own-msg .msg-time { color: var(--white); }
+  .msg-avatar { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: var(--font-head); font-size: 15px; font-weight: bold; flex-shrink: 0; margin-top: 2px; border: 2px solid var(--border); }
+  .msg-body { flex: 1; min-width: 0; }
+  .msg-meta { display: flex; align-items: baseline; gap: 12px; margin-bottom: 6px; flex-wrap: wrap; }
+  .msg-author { font-family: var(--font-body); font-size: 17px; font-weight: 600; line-height: 1; }
+  .msg-time { font-family: var(--font-mono); font-size: 12px; color: var(--white); }
+  .msg-text { font-family: var(--font-body); font-size: 19px; color: var(--white); line-height: 1.7; word-break: break-word; white-space: pre-wrap; }
+  .system-msg { text-align: center; font-family: var(--font-mono); font-size: 13px; color: var(--white); padding: 8px 0; font-style: italic; letter-spacing: 0.5px; }
+
+  /* PRESENCE */
+  #presence-strip { padding: 7px 28px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; min-height: 36px; flex-shrink: 0; overflow-x: auto; background: var(--black2); }
+  .presence-label { font-family: var(--font-mono); font-size: 12px; color: var(--yellow); letter-spacing: 2px; white-space: nowrap; flex-shrink: 0; }
+  .presence-peer { display: flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 12px; padding: 3px 10px; border-radius: 12px; white-space: nowrap; flex-shrink: 0; border: 1px solid var(--border); color: var(--white); background: var(--black3); }
+  .presence-peer-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .typing-indicator { display: flex; align-items: center; gap: 7px; font-family: var(--font-mono); font-size: 12px; color: var(--white); font-style: italic; }
+  .typing-dots { display: flex; gap: 4px; align-items: center; }
+  .typing-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--yellow); animation: typePulse 1.2s infinite ease-in-out; }
+  .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes typePulse { 0%,80%,100% { opacity: 0.3; transform: scale(0.8); } 40% { opacity: 1; transform: scale(1); } }
+
+  /* INPUT */
+  .input-area { padding: 16px 28px 20px; flex-shrink: 0; background: var(--black); }
+  .input-wrapper { display: flex; align-items: flex-end; gap: 12px; background: var(--black2); border: 2px solid var(--border); border-radius: 6px; padding: 12px 16px; transition: border-color 0.15s; }
+  .input-wrapper::before { content: '>'; font-family: var(--font-mono); font-size: 22px; color: var(--yellow); flex-shrink: 0; line-height: 1.4; }
+  .input-wrapper:focus-within { border-color: var(--yellow); }
+  #msg-input { flex: 1; background: transparent; border: none; outline: none; color: var(--white); font-family: var(--font-body); font-size: 19px; line-height: 1.5; resize: none; max-height: 160px; min-height: 30px; overflow-y: auto; padding: 0; }
+  #msg-input::placeholder { color: var(--white); }
+  .send-btn { background: var(--yellow); border: none; border-radius: var(--radius); width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; transition: background 0.1s, transform 0.1s; color: var(--black); }
+  .send-btn:hover { background: var(--white); }
+  .send-btn:active { transform: scale(0.95); }
+  .send-btn:disabled { background: var(--border); color: var(--white); cursor: default; }
+  .input-hint { font-family: var(--font-mono); font-size: 12px; color: var(--white); margin-top: 8px; padding: 0 2px; letter-spacing: 0.5px; }
+
+  /* EMPTY STATE */
+  #empty-state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 40px; text-align: center; }
+  .empty-title { font-family: var(--font-head); font-size: 40px; color: var(--yellow); letter-spacing: 4px; }
+  .empty-sub { font-family: var(--font-mono); font-size: 14px; color: var(--white); letter-spacing: 1px; max-width: 340px; line-height: 1.7; }
+
+  /* STATUS BAR */
+  .status-bar { padding: 5px 28px; border-top: 2px solid var(--border); display: flex; align-items: center; gap: 20px; flex-shrink: 0; background: var(--black2); flex-wrap: wrap; }
+  .status-item { font-family: var(--font-mono); font-size: 11px; color: var(--white); letter-spacing: 1px; display: flex; align-items: center; gap: 6px; }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; }
+  .status-dot.online { background: var(--green); }
+  .status-dot.connecting { background: var(--yellow); animation: pulse 1s infinite; }
+  .status-dot.p2p { background: var(--blue); }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  /* TOAST */
+  #toast { position: fixed; bottom: 30px; right: 30px; background: var(--black2); border: 2px solid var(--yellow); padding: 12px 18px; font-family: var(--font-mono); font-size: 14px; color: var(--yellow); border-radius: var(--radius); opacity: 0; transform: translateY(8px); transition: opacity 0.2s, transform 0.2s; pointer-events: none; z-index: 100; max-width: 320px; }
+  #toast.show { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+
+<div id="sidebar">
+  <div class="sidebar-header">
+    <div class="app-title">Trinity</div>
+    <div class="app-subtitle" id="node-subtitle">sovereign chat — mesh p2p</div>
+  </div>
+  <div class="rooms-label">
+    <span>Rooms</span>
+    <span id="room-count" style="color:#FFE600;font-size:14px;font-weight:bold;">0</span>
+  </div>
+  <div class="rooms-list" id="rooms-list"></div>
+  <div class="add-room-btn" id="add-room-toggle">
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><line x1="7" y1="1" x2="7" y2="13" stroke="currentColor" stroke-width="1.5"/><line x1="1" y1="7" x2="13" y2="7" stroke="currentColor" stroke-width="1.5"/></svg>
+    new room
+  </div>
+  <div class="new-room-form" id="new-room-form">
+    <input type="text" id="room-input" placeholder="room-name" maxlength="32"/>
+    <button id="room-create-btn">Create</button>
+  </div>
+  <div class="identity-bar">
+    <div class="identity-avatar" id="self-avatar"></div>
+    <div class="identity-name" id="self-name"></div>
+    <div class="online-dot" id="online-dot" style="background:var(--accent)"></div>
+  </div>
+</div>
+
+<div id="main">
+  <div id="empty-state">
+    <div class="empty-title">// no room selected</div>
+    <div class="empty-sub">Select a room from the sidebar, or create a new one to begin writing.</div>
+  </div>
+
+  <div id="chat-view" style="display:none;flex-direction:column;flex:1;min-height:0;overflow:hidden;">
+    <div class="chat-header">
+      <div class="chat-header-hash">#</div>
+      <div style="flex:1;min-width:0;">
+        <div class="chat-header-name" id="header-room-name">—</div>
+        <div class="chat-header-meta" id="header-room-meta">connecting…</div>
+      </div>
+      <div class="peer-count" id="peer-count">
+        <div class="peer-count-dot"></div>
+        <span id="peer-count-num">1</span> online
+      </div>
+    </div>
+
+    <div id="messages"></div>
+
+    <div id="presence-strip">
+      <div class="presence-label">IN ROOM:</div>
+      <div id="presence-peers"></div>
+      <div id="typing-area" style="display:none;" class="typing-indicator">
+        <div class="typing-dots"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>
+        <span id="typing-name"></span>
+      </div>
+    </div>
+
+    <div class="input-area">
+      <div class="input-wrapper">
+        <textarea id="msg-input" rows="1" placeholder="write your message…" maxlength="2000"></textarea>
+        <button class="send-btn" id="send-btn" disabled>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 8L14 2L10 8L14 14L2 8Z" fill="currentColor"/></svg>
+        </button>
+      </div>
+      <div class="input-hint" id="input-hint">enter to send · shift+enter for newline · connecting to mesh…</div>
+    </div>
+
+    <div class="status-bar">
+      <div class="status-item"><div class="status-dot connecting" id="transport-dot"></div><span id="status-transport">connecting…</span></div>
+      <div class="status-item"><div class="status-dot p2p"></div><span id="peer-count-status">0 peers</span></div>
+      <div class="status-item"><span id="log-count">0 events</span></div>
+      <div class="status-item"><span id="signal-url-status">—</span></div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════
+// CONFIG — auto-detects the local node, or falls back to known IPs
+// ═══════════════════════════════════════════════════════════════════
+
+// The page is served by trinity-node.js on the same machine.
+// So window.location.host IS the local signal server.
+// If opened from a file:// or different host, set SIGNAL_URL manually.
+const SIGNAL_URL = (() => {
+  if (window.location.protocol === 'file:') {
+    // Opened as a local file — try localhost first
+    return 'ws://localhost:8080'
+  }
+  // Served by our node server — use the same host
+  const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+  return `${proto}//${window.location.host}`
+})()
+
+// ═══════════════════════════════════════════════════════════════════
+// UUID HELPER — crypto.randomUUID() only works in secure contexts
+// (HTTPS or localhost). This wrapper falls back for plain HTTP LAN.
+// ═══════════════════════════════════════════════════════════════════
+
+function generateUUID() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID()
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+    const r = (typeof crypto !== 'undefined' && crypto.getRandomValues)
+      ? (crypto.getRandomValues(new Uint8Array(1))[0] & 15)
+      : Math.random() * 16 | 0
+    return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16)
+  })
+}
+
+function safeJsonParse(raw) {
+  try { return JSON.parse(typeof raw === 'string' ? raw : String(raw)) } catch { return null }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// TRINITY CORE — createApp + persist (inline, no imports needed)
+// ═══════════════════════════════════════════════════════════════════
+
+function createApp({ init, reduce }) {
+  let state = init
+  const listeners = []
+  const log = []
+
+  function emit(event) {
+    if (event._ephemeral) { listeners.forEach(l => l(state, event)); return }
+    const stamped = { ...event, _seq: log.length, _ts: event._ts ?? Date.now(), _id: event._id ?? generateUUID() }
+    log.push(stamped)
+    state = reduce(state, stamped)
+    listeners.forEach(l => l(state, stamped))
+  }
+
+  function subscribe(fn) {
+    listeners.push(fn)
+    return () => { const i = listeners.indexOf(fn); if (i !== -1) listeners.splice(i, 1) }
+  }
+
+  function replay(events) {
+    const seen = new Set(log.map(e => e._id))
+    events.filter(e => !seen.has(e._id)).sort((a,b) => (a._ts??0)-(b._ts??0)).forEach(e => emit(e))
+  }
+
+  return { emit, subscribe, replay, getState: () => state, get log() { return log } }
+}
+
+function persist(app, key) {
+  try { const saved = JSON.parse(localStorage.getItem(key) || '[]'); if (saved.length) app.replay(saved) } catch {}
+  app.subscribe(() => { try { localStorage.setItem(key, JSON.stringify(app.log)) } catch {} })
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// WEBRTC TRANSPORT — full mesh with gossip relay
+// (inline from trinity-sdk/transport/webrtc.js, de-exported)
+// ═══════════════════════════════════════════════════════════════════
+
+function createWebRTCTransport(roomId, options = {}) {
+  const {
+    signalUrl = 'ws://localhost:8080',
+    maxPeers = 20,
+    gossipTTL = 3,
+  } = options
+
+  const ICE_SERVERS = [{ urls: ['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302'] }]
+  const peers = new Map()
+  const listeners = []
+  const seen = new Set()
+  const eventLog = []
+  let selfId = null
+  let socket = null
+  let connectedPeers = 0
+
+  function connectSignal() {
+    updateTransportStatus('connecting', `signal: ${signalUrl}`)
+    try {
+      socket = new WebSocket(signalUrl)
+    } catch(e) {
+      updateTransportStatus('offline', 'signal unreachable')
+      setTimeout(connectSignal, 3000)
+      return
+    }
+
+    socket.onopen = () => {
+      socket.send(JSON.stringify({ type: 'join', room: roomId, identity: { id: SELF.id, name: SELF.name } }))
+      updateTransportStatus('connected', `signal: ${signalUrl}`)
+      document.getElementById('online-dot').style.background = 'var(--green)'
+    }
+
+    socket.onmessage = async (msg) => {
+      const data = safeJsonParse(msg.data)
+      if (!data) return
+      if (data.type === 'init') selfId = data.peerId
+      if (data.type === 'peers') {
+        const shuffled = [...data.peers].sort(() => Math.random() - 0.5)
+        shuffled.filter(id => id !== selfId).slice(0, maxPeers).forEach(id => createPeer(id, true))
+      }
+      if (data.type === 'peer-join' && data.peerId !== selfId) {
+        if (peers.size < maxPeers) createPeer(data.peerId, false)
+      }
+      if (data.type === 'signal') await handleSignal(data)
+      if (data.type === 'peer-leave') destroyPeer(data.peerId)
+    }
+
+    socket.onclose = () => {
+      updateTransportStatus('reconnecting', 'reconnecting…')
+      document.getElementById('online-dot').style.background = 'var(--accent)'
+      setTimeout(connectSignal, 2000)
+    }
+
+    socket.onerror = () => {}
+  }
+
+  function createPeer(peerId, initiator) {
+    if (peers.has(peerId)) return
+    const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS })
+    const peer = { id: peerId, pc, dc: null, queue: [], pendingCandidates: [] }
+    peers.set(peerId, peer)
+
+    pc.onicecandidate = (e) => { if (e.candidate) signal(peerId, { candidate: e.candidate }) }
+    pc.onconnectionstatechange = () => {
+      if (pc.connectionState === 'connected') { connectedPeers++; updatePeerCount() }
+      if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') {
+        try { pc.restartIce() } catch { destroyPeer(peerId) }
+      }
+      if (pc.connectionState === 'closed') destroyPeer(peerId)
+    }
+
+    if (initiator) {
+      const dc = pc.createDataChannel('trinity', { ordered: true })
+      setupDataChannel(peerId, dc)
+      ;(async () => {
+        const offer = await pc.createOffer()
+        await pc.setLocalDescription(offer)
+        signal(peerId, offer)
+      })().catch(() => destroyPeer(peerId))
+    } else {
+      pc.ondatachannel = (e) => setupDataChannel(peerId, e.channel)
+    }
+  }
+
+  function destroyPeer(peerId) {
+    const peer = peers.get(peerId)
+    if (!peer) return
+    try { peer.dc?.close() } catch {}
+    try { peer.pc.close() } catch {}
+    peers.delete(peerId)
+    connectedPeers = Math.max(0, connectedPeers - 1)
+    updatePeerCount()
+  }
+
+  async function handleSignal({ from, signal: payload }) {
+    if (!peers.has(from)) createPeer(from, false)
+    const peer = peers.get(from)
+    if (!peer) return
+    if (payload.candidate) {
+      if (peer.pc.remoteDescription) await peer.pc.addIceCandidate(payload.candidate).catch(()=>{})
+      else peer.pendingCandidates.push(payload.candidate)
+      return
+    }
+    await peer.pc.setRemoteDescription(payload)
+    while (peer.pendingCandidates.length) {
+      await peer.pc.addIceCandidate(peer.pendingCandidates.shift()).catch(()=>{})
+    }
+    if (payload.type === 'offer') {
+      const answer = await peer.pc.createAnswer()
+      await peer.pc.setLocalDescription(answer)
+      signal(from, answer)
+    }
+  }
+
+  function signal(to, payload) {
+    if (socket?.readyState === WebSocket.OPEN) {
+      socket.send(JSON.stringify({ type: 'signal', to, signal: payload }))
+    }
+  }
+
+  function setupDataChannel(peerId, dc) {
+    const peer = peers.get(peerId)
+    if (!peer) return
+    peer.dc = dc
+    dc.onopen = () => {
+      // Send our full event log to the new peer for late-join sync
+      dc.send(JSON.stringify({ type: '_sync_response', events: [...eventLog], _ephemeral: true }))
+      flushQueue(peer)
+    }
+    dc.onmessage = (e) => handleChannelMessage(peerId, e.data)
+    dc.onclose = () => { peer.dc = null }
+  }
+
+  function handleChannelMessage(peerId, raw) {
+    const msg = safeJsonParse(raw)
+    if (!msg) return
+    if (msg.type === '_sync_response' && msg._ephemeral) {
+      msg.events.forEach(event => {
+        if (seen.has(event._id)) return
+        seen.add(event._id)
+        eventLog.push(event)
+        listeners.forEach(fn => fn(event))
+      })
+      eventLog.sort((a,b) => (a._ts??0)-(b._ts??0))
+      return
+    }
+    if (msg._ephemeral) { listeners.forEach(fn => fn(msg)); return }
+    if (seen.has(msg._id)) return
+    seen.add(msg._id)
+    eventLog.push(msg)
+    listeners.forEach(fn => fn(msg))
+    if ((msg._ttl ?? 0) > 0) relayTo({ ...msg, _ttl: msg._ttl - 1 }, peerId)
+  }
+
+  function flushQueue(peer) {
+    if (!peer.dc || peer.dc.readyState !== 'open') return
+    while (peer.queue.length > 0) {
+      try { peer.dc.send(peer.queue.shift()) } catch { break }
+    }
+  }
+
+  function broadcast(event) {
+    const enriched = { ...event, _id: event._id ?? generateUUID(), _ts: event._ts ?? Date.now(), _ttl: gossipTTL }
+    if (!enriched._ephemeral && !seen.has(enriched._id)) {
+      seen.add(enriched._id)
+      eventLog.push(enriched)
+      eventLog.sort((a,b) => (a._ts??0)-(b._ts??0))
+    }
+    relayTo(enriched, null)
+  }
+
+  function relayTo(event, excludeId) {
+    const payload = JSON.stringify(event)
+    peers.forEach((peer, id) => {
+      if (id === excludeId) return
+      if (peer.dc?.readyState === 'open') {
+        try { peer.dc.send(payload) } catch { peer.queue.push(payload) }
+      } else {
+        peer.queue.push(payload)
+      }
+    })
+  }
+
+  function onMessage(fn) {
+    listeners.push(fn)
+    return () => { const i = listeners.indexOf(fn); if (i !== -1) listeners.splice(i, 1) }
+  }
+
+  connectSignal()
+
+  function destroy() {
+    if (socket) { socket.onclose = null; socket.onerror = null; try { socket.close() } catch {} socket = null }
+    peers.forEach((peer, id) => destroyPeer(id))
+  }
+
+  return { broadcast, onMessage, _destroy: destroy, get peerCount() { return connectedPeers }, get peers() { return peers } }
+}
+
+function updateTransportStatus(state, text) {
+  const dot = document.getElementById('transport-dot')
+  const label = document.getElementById('status-transport')
+  const hint = document.getElementById('input-hint')
+  if (dot) dot.className = `status-dot ${state === 'connected' ? 'online' : 'connecting'}`
+  if (label) label.textContent = text
+  if (hint) {
+    if (state === 'connected') hint.textContent = 'enter to send · shift+enter for newline · mesh p2p active'
+    else hint.textContent = `enter to send · shift+enter for newline · ${text}`
+  }
+}
+
+function updatePeerCount() {
+  const count = activeTransport ? activeTransport.peerCount : 0
+  const el = document.getElementById('peer-count-status')
+  if (el) el.textContent = `${count} p2p peer${count !== 1 ? 's' : ''}`
+  const hdr = document.getElementById('peer-count-num')
+  if (hdr) hdr.textContent = count + 1
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// IDENTITY
+// ═══════════════════════════════════════════════════════════════════
+
+const ADJECTIVES = ['Amber','Cobalt','Crimson','Dusk','Emerald','Fern','Golden','Indigo','Jade','Lapis','Mauve','Neon','Onyx','Pearl','Quartz','Rose','Sage','Teal','Umber','Violet']
+const ANIMALS = ['Axolotl','Capybara','Dingo','Emu','Ferret','Gecko','Hedgehog','Ibis','Jackal','Kiwi','Lemur','Meerkat','Narwhal','Okapi','Pangolin','Quokka','Raccoon','Salamander','Tapir','Uakari']
+const AVATAR_COLORS = ['#FFE600','#00FF88','#33AAFF','#FF3333','#FF9900','#CC44FF','#00DDFF','#FF66AA']
+
+
+function randomIdentity() {
+  const adj = ADJECTIVES[Math.floor(Math.random() * ADJECTIVES.length)]
+  const ani = ANIMALS[Math.floor(Math.random() * ANIMALS.length)]
+  const color = AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)]
+  return { name: `${adj} ${ani}`, color, id: generateUUID() }
+}
+
+let SELF = (() => {
+  try {
+    const s = JSON.parse(localStorage.getItem('trinity-identity'))
+    if (s?.name) {
+      // Backfill color if missing from older saved identity
+      if (!s.color) s.color = AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)]
+      return s
+    }
+  } catch {}
+  const id = randomIdentity()
+  localStorage.setItem('trinity-identity', JSON.stringify(id))
+  return id
+})()
+
+function getInitials(name) { return name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0,2) }
+
+// ═══════════════════════════════════════════════════════════════════
+// CHAT APP STATE
+// ═══════════════════════════════════════════════════════════════════
+
+const chatApp = createApp({
+  init: { rooms: {} },
+  reduce(state, event) {
+    if (event.type === 'room.create') {
+      if (state.rooms[event.roomId]) return state
+      return { ...state, rooms: { ...state.rooms, [event.roomId]: { id: event.roomId, name: event.name, messages: [], createdAt: event._ts } } }
+    }
+    if (event.type === 'room.message') {
+      const room = state.rooms[event.roomId]
+      if (!room) return state
+      return { ...state, rooms: { ...state.rooms, [event.roomId]: { ...room, messages: [...room.messages, { id: event._id, authorId: event.authorId, authorName: event.authorName, authorColor: event.authorColor, text: event.text, ts: event._ts }] } } }
+    }
+    return state
+  }
+})
+
+persist(chatApp, 'trinity-chat-v2')
+
+// ═══════════════════════════════════════════════════════════════════
+// TRANSPORT LAYER — attach WebRTC per room
+// ═══════════════════════════════════════════════════════════════════
+
+let activeTransport = null
+let currentTransportRoom = null
+
+function attachTransport(roomId) {
+  if (currentTransportRoom === roomId) return
+
+  // Destroy old transport's signal socket to stop reconnect loops
+  if (activeTransport?._destroy) activeTransport._destroy()
+
+  currentTransportRoom = roomId
+
+  activeTransport = createWebRTCTransport(roomId, {
+    signalUrl: SIGNAL_URL,
+    maxPeers: 20,
+    gossipTTL: 3,
+  })
+
+  document.getElementById('signal-url-status').textContent = SIGNAL_URL
+
+  // Incoming events from peers → replay into local app
+  activeTransport.onMessage((event) => {
+    chatApp.replay([event])
+  })
+}
+
+// Outgoing events → broadcast to peers
+chatApp.subscribe((state, event) => {
+  if (!event._ephemeral && activeTransport && currentTransportRoom) {
+    // Only broadcast events that belong to the current transport room
+    // (room.create goes to all; room.message goes to its room)
+    if (event.type === 'room.create' || event.roomId === currentTransportRoom) {
+      activeTransport.broadcast(event)
+    }
+  }
+})
+
+// ═══════════════════════════════════════════════════════════════════
+// PRESENCE (in-memory, ephemeral)
+// ═══════════════════════════════════════════════════════════════════
+
+const presenceMap = new Map()
+
+function updatePresence(roomId) {
+  if (!presenceMap.has(roomId)) presenceMap.set(roomId, new Map())
+  presenceMap.get(roomId).set(SELF.id, { ...SELF, _ts: Date.now() })
+}
+
+function getPresence(roomId) {
+  if (!presenceMap.has(roomId)) return [{ ...SELF }]
+  const now = Date.now()
+  return Array.from(presenceMap.get(roomId).values()).filter(p => now - p._ts < 30000)
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// UI STATE
+// ═══════════════════════════════════════════════════════════════════
+
+let currentRoom = null
+const unreadCounts = {}
+let lastMsgDate = null
+
+function formatTime(ts) { return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }
+function formatDate(ts) {
+  const d = new Date(ts), today = new Date(), yday = new Date(today)
+  yday.setDate(yday.getDate()-1)
+  if (d.toDateString() === today.toDateString()) return 'Today'
+  if (d.toDateString() === yday.toDateString()) return 'Yesterday'
+  return d.toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })
+}
+
+function createAvatar(name, color) {
+  const el = document.createElement('div')
+  el.className = 'msg-avatar'
+  el.style.cssText = `background:#111111;border:2px solid ${color};color:${color};font-size:14px;`
+  el.textContent = getInitials(name)
+  return el
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast')
+  t.textContent = msg
+  t.classList.add('show')
+  setTimeout(() => t.classList.remove('show'), 2500)
+}
+
+function renderRooms() {
+  const state = chatApp.getState()
+  const list = document.getElementById('rooms-list')
+  const countEl = document.getElementById('room-count')
+  const rooms = Object.values(state.rooms).sort((a,b) => a.createdAt - b.createdAt)
+  countEl.textContent = rooms.length
+  list.innerHTML = ''
+  if (!rooms.length) {
+    list.innerHTML = '<div style="padding:16px;font-family:var(--font-mono);font-size:13px;color:#FFFFFF;text-align:center;">no rooms yet</div>'
+    return
+  }
+  rooms.forEach(room => {
+    const item = document.createElement('div')
+    item.className = 'room-item' + (currentRoom === room.id ? ' active' : '')
+    const lastMsg = room.messages[room.messages.length-1]
+    const lastText = lastMsg ? (lastMsg.text.length > 28 ? lastMsg.text.slice(0,28)+'…' : lastMsg.text) : 'no messages yet'
+    const unread = unreadCounts[room.id] || 0
+    item.innerHTML = `<div class="room-hash">#</div><div class="room-info"><div class="room-name">${room.name}</div><div class="room-meta">${lastText}</div></div>${unread > 0 ? `<div class="room-unread">${unread}</div>` : ''}`
+    item.addEventListener('click', () => selectRoom(room.id))
+    list.appendChild(item)
+  })
+}
+
+function renderMessages(roomId) {
+  const room = chatApp.getState().rooms[roomId]
+  if (!room) return
+  const container = document.getElementById('messages')
+  container.innerHTML = ''
+  lastMsgDate = null
+  if (!room.messages.length) {
+    container.innerHTML = `<div class="system-msg" style="margin-top:40px">— you are in #${room.name} — start the conversation —</div>`
+    return
+  }
+  room.messages.forEach(msg => appendMessageEl(msg, container, false))
+  scrollToBottom()
+}
+
+function appendMessageEl(msg, container, animate) {
+  const msgDate = formatDate(msg.ts)
+  if (msgDate !== lastMsgDate) {
+    const d = document.createElement('div')
+    d.className = 'date-divider'
+    d.innerHTML = `<span>${msgDate}</span>`
+    container.appendChild(d)
+    lastMsgDate = msgDate
+  }
+  const isOwn = msg.authorId === SELF.id
+  const group = document.createElement('div')
+  group.className = 'msg-group' + (isOwn ? ' own-msg' : '')
+  const body = document.createElement('div')
+  body.className = 'msg-body'
+  const meta = document.createElement('div')
+  meta.className = 'msg-meta'
+  const author = document.createElement('span')
+  author.className = 'msg-author'
+  author.textContent = isOwn ? msg.authorName + ' (you)' : msg.authorName
+  author.style.color = isOwn ? 'var(--accent)' : msg.authorColor
+  const time = document.createElement('span')
+  time.className = 'msg-time'
+  time.textContent = formatTime(msg.ts)
+  meta.append(author, time)
+  const text = document.createElement('div')
+  text.className = 'msg-text'
+  text.textContent = msg.text
+  body.append(meta, text)
+  group.append(createAvatar(msg.authorName, msg.authorColor), body)
+  container.appendChild(group)
+  if (animate) {
+    group.style.cssText = 'opacity:0;transform:translateY(6px)'
+    requestAnimationFrame(() => { group.style.transition = 'opacity 0.2s,transform 0.2s'; group.style.opacity = '1'; group.style.transform = 'translateY(0)' })
+  }
+}
+
+function scrollToBottom(smooth) {
+  const el = document.getElementById('messages')
+  el.scrollTo({ top: el.scrollHeight, behavior: smooth ? 'smooth' : 'auto' })
+}
+
+function renderPresence(roomId) {
+  const peers = getPresence(roomId)
+  const container = document.getElementById('presence-peers')
+  container.innerHTML = ''
+  peers.forEach(peer => {
+    const el = document.createElement('div')
+    el.className = 'presence-peer'
+    el.style.cssText = `background:#1A1A1A;border:2px solid ${peer.color};color:${peer.color};`
+    el.innerHTML = `<div class="presence-peer-dot" style="background:${peer.color}"></div>${peer.name}${peer.id === SELF.id ? ' (you)' : ''}`
+    container.appendChild(el)
+  })
+  document.getElementById('peer-count-num').textContent = peers.length
+}
+
+function selectRoom(roomId) {
+  currentRoom = roomId
+  unreadCounts[roomId] = 0
+  document.getElementById('empty-state').style.display = 'none'
+  const cv = document.getElementById('chat-view')
+  cv.style.display = 'flex'
+  cv.style.flexDirection = 'column'
+  const room = chatApp.getState().rooms[roomId]
+  document.getElementById('header-room-name').textContent = room.name
+  document.getElementById('header-room-meta').textContent = `mesh p2p · ${chatApp.log.length} events · persisted`
+  document.getElementById('log-count').textContent = `${chatApp.log.length} events`
+  renderMessages(roomId)
+  renderRooms()
+  updatePresence(roomId)
+  renderPresence(roomId)
+  attachTransport(roomId)
+  document.getElementById('msg-input').focus()
+}
+
+function sendMessage() {
+  const input = document.getElementById('msg-input')
+  const text = input.value.trim()
+  if (!text || !currentRoom) return
+  chatApp.emit({ type: 'room.message', roomId: currentRoom, authorId: SELF.id, authorName: SELF.name, authorColor: SELF.color, text })
+  input.value = ''
+  autoGrow(input)
+  document.getElementById('send-btn').disabled = true
+}
+
+function autoGrow(el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 160) + 'px' }
+
+function createRoom(name) {
+  name = name.trim().toLowerCase().replace(/[^a-z0-9-_]/g,'-').replace(/-+/g,'-').slice(0,32)
+  if (!name) return
+  if (chatApp.getState().rooms[name]) { showToast(`Room #${name} already exists`); selectRoom(name); return }
+  chatApp.emit({ type: 'room.create', roomId: name, name })
+  showToast(`Room #${name} created`)
+  selectRoom(name)
+}
+
+chatApp.subscribe((state, event) => {
+  if (event.type === 'room.create') { renderRooms(); return }
+  if (event.type === 'room.message') {
+    if (event.roomId === currentRoom) {
+      const room = state.rooms[event.roomId]
+      const msg = room.messages[room.messages.length-1]
+      const container = document.getElementById('messages')
+      const empty = container.querySelector('.system-msg')
+      if (empty) empty.remove()
+      appendMessageEl(msg, container, true)
+      scrollToBottom(true)
+      document.getElementById('header-room-meta').textContent = `mesh p2p · ${chatApp.log.length} events · persisted`
+      document.getElementById('log-count').textContent = `${chatApp.log.length} events`
+    } else {
+      unreadCounts[event.roomId] = (unreadCounts[event.roomId] || 0) + 1
+    }
+    renderRooms()
+  }
+})
+
+// ═══════════════════════════════════════════════════════════════════
+// EVENT LISTENERS
+// ═══════════════════════════════════════════════════════════════════
+
+document.getElementById('msg-input').addEventListener('input', function() { autoGrow(this); document.getElementById('send-btn').disabled = this.value.trim().length === 0 })
+document.getElementById('msg-input').addEventListener('keydown', function(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage() } })
+document.getElementById('send-btn').addEventListener('click', sendMessage)
+document.getElementById('add-room-toggle').addEventListener('click', () => { const f = document.getElementById('new-room-form'); f.classList.toggle('visible'); if (f.classList.contains('visible')) document.getElementById('room-input').focus() })
+document.getElementById('room-create-btn').addEventListener('click', () => { const i = document.getElementById('room-input'); createRoom(i.value); i.value = ''; document.getElementById('new-room-form').classList.remove('visible') })
+document.getElementById('room-input').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') { createRoom(this.value); this.value = ''; document.getElementById('new-room-form').classList.remove('visible') }
+  if (e.key === 'Escape') document.getElementById('new-room-form').classList.remove('visible')
+})
+
+// ═══════════════════════════════════════════════════════════════════
+// BOOT
+// ═══════════════════════════════════════════════════════════════════
+
+// Init identity UI
+const av = document.getElementById('self-avatar')
+av.textContent = getInitials(SELF.name)
+av.style.cssText = `background:#111111;border:2px solid ${SELF.color};color:${SELF.color};`
+document.getElementById('self-name').textContent = SELF.name
+document.getElementById('node-subtitle').textContent = `mesh p2p — ${SIGNAL_URL}`
+
+// Seed default rooms
+const INITIAL_ROOMS = ['general','random','dev-talk']
+INITIAL_ROOMS.forEach(name => { if (!chatApp.getState().rooms[name]) chatApp.emit({ type: 'room.create', roomId: name, name }) })
+const general = chatApp.getState().rooms['general']
+if (general && !general.messages.length) {
+  chatApp.emit({ type: 'room.message', roomId: 'general', authorId: 'system', authorName: 'Amber Narwhal', authorColor: '#8B6914', text: 'Welcome to Trinity. Fully decentralized — each machine runs its own node. Messages sync peer-to-peer via WebRTC.' })
+}
+
+renderRooms()
+setTimeout(() => {
+  if (!currentRoom) {
+    selectRoom('general')
+    updatePresence('general')
+    renderPresence('general')
+  }
+}, 50)
+
+// Presence keepalive
+setInterval(() => { if (currentRoom) { updatePresence(currentRoom); renderPresence(currentRoom); updatePeerCount() } }, 5000)
+</script>
+</body>
+</html>
